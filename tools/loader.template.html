@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex, nofollow">
+<title>Japón, Navidad 2026</title>
+__HEAD_TAGS__
+<style>
+  :root{ --paper:#F2F4F6; --surface:#FFFFFF; --ink:#18202C; --muted:#586273; --line:#D6DCE4; --shu:#C4432A; --ai:#24477A; }
+  @media (prefers-color-scheme: dark){ :root{ --paper:#0F131A; --surface:#161B24; --ink:#E5E9EF; --muted:#9AA3B2; --line:#2A3241; --shu:#E5735A; --ai:#86A8DE; } }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:var(--paper); color:var(--ink);
+    font-family:'Hiragino Sans','Segoe UI',system-ui,-apple-system,sans-serif; -webkit-text-size-adjust:100%; }
+  body{ display:flex; align-items:center; justify-content:center;
+    padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom)); }
+  .card{ width:100%; max-width:360px; text-align:center; }
+  .sun{ width:84px; height:84px; border-radius:50%; background:var(--shu); color:#F2F4F6; margin:0 auto 18px;
+    display:flex; align-items:center; justify-content:center; font:700 44px/1 'Hiragino Mincho ProN','Yu Mincho',serif; }
+  h1{ font:800 26px/1.2 'Hiragino Mincho ProN','Yu Mincho',Georgia,serif; margin:0 0 4px; }
+  .sub{ color:var(--muted); font-size:14px; margin:0 0 26px; }
+  form{ display:flex; flex-direction:column; gap:12px; }
+  input[type=password]{ width:100%; font-size:17px; padding:14px 16px; border-radius:12px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink); outline:none; }
+  input[type=password]:focus{ border-color:var(--ai); }
+  button{ font-size:17px; font-weight:700; padding:14px; border:0; border-radius:12px; background:var(--shu); color:#fff; }
+  button:disabled{ opacity:.6; }
+  label.rem{ display:flex; gap:8px; align-items:center; justify-content:center; color:var(--muted); font-size:14px; }
+  .err{ color:var(--shu); font-size:14px; min-height:20px; margin:0; }
+  .hint{ margin-top:26px; padding:14px 16px; border-radius:12px; background:var(--surface); border:1px solid var(--line);
+    color:var(--muted); font-size:14px; line-height:1.45; text-align:left; }
+  .hint b{ color:var(--ink); }
+  .loading{ color:var(--muted); font-size:15px; }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="sun" aria-hidden="true">旅</div>
+  <h1>Japón, Navidad 2026</h1>
+  <p class="sub">Miguel e Isabel · 25 dic – 7 ene</p>
+
+  <p class="loading" id="loading">Abriendo la guía…</p>
+
+  <form id="form" class="hidden" autocomplete="on">
+    <input type="text" name="username" value="japon" autocomplete="username" hidden>
+    <input type="password" id="pass" name="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button type="submit" id="go">Entrar</button>
+    <label class="rem"><input type="checkbox" id="remember" checked> Recordar en este móvil</label>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <div class="hint hidden" id="hint-ios">
+    <b>Instálala en el iPhone:</b> en Safari, toca <b>Compartir</b> (el cuadrado con la flecha ↑) y luego <b>Añadir a pantalla de inicio</b>. Ábrela desde el icono y escribe la contraseña una vez.
+  </div>
+  <div class="hint hidden" id="hint-android">
+    <b>Instálala en Android:</b> <span id="android-text">en Chrome, abre el menú ⋮ y toca <b>Instalar aplicación</b> (o «Añadir a pantalla de inicio»).</span>
+    <button type="button" id="install" class="hidden" style="margin-top:10px;width:100%">Instalar app</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var ITER = __ITER__;
+  var LS_KEY = 'japon-key';
+  var $ = function(id){ return document.getElementById(id); };
+
+  // Instalación: guardamos el aviso de Android para usarlo también dentro de la guía
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); window.__bip = e;
+    $('install') && $('install').classList.remove('hidden');
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(navigator.userAgent);
+  function showHints(){
+    if (standalone) return;
+    if (ios) $('hint-ios').classList.remove('hidden');
+    else if (android) $('hint-android').classList.remove('hidden');
+  }
+  $('install').addEventListener('click', function(){
+    if (!window.__bip) return;
+    window.__bip.prompt(); window.__bip.userChoice.finally(function(){ window.__bip = null; $('install').classList.add('hidden'); });
+  });
+
+  var b64 = {
+    enc: function(buf){ var s=''; var a=new Uint8Array(buf); for (var i=0;i<a.length;i++) s+=String.fromCharCode(a[i]); return btoa(s); },
+    dec: function(str){ var s=atob(str); var a=new Uint8Array(s.length); for (var i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
+  };
+
+  var payloadP = null;
+  function payload(){
+    if (!payloadP) payloadP = fetch('guide.bin').then(function(r){ if(!r.ok) throw new Error('nofile'); return r.arrayBuffer(); })
+      .then(function(buf){ var a=new Uint8Array(buf);
+        if (String.fromCharCode(a[0],a[1],a[2]) !== 'JP1') throw new Error('format');
+        return { salt:a.slice(3,19), iv:a.slice(19,31), ct:a.slice(31) }; });
+    return payloadP;
+  }
+  function deriveRaw(pass, salt){
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits'])
+      .then(function(base){ return crypto.subtle.deriveBits({name:'PBKDF2', salt:salt, iterations:ITER, hash:'SHA-256'}, base, 256); });
+  }
+  function decrypt(raw, p){
+    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
+      .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:p.iv}, k, p.ct); })
+      .then(function(plain){
+        var stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream).text();
+      });
+  }
+  function render(html){
+    document.open(); document.write(html); document.close();
+  }
+  function showForm(msg){
+    $('loading').classList.add('hidden');
+    $('form').classList.remove('hidden');
+    $('err').textContent = msg || '';
+    showHints();
+    setTimeout(function(){ $('pass').focus(); }, 50);
+  }
+
+  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === 'undefined') {
+    $('loading').textContent = 'Este navegador es demasiado antiguo para abrir la guía. Actualiza iOS/Chrome.';
+    return;
+  }
+
+  // ¿Ya está guardada la clave en este dispositivo?
+  var saved = null; try { saved = localStorage.getItem(LS_KEY); } catch(e) {}
+  if (saved) {
+    payload().then(function(p){ return decrypt(b64.dec(saved), p); }).then(render)
+      .catch(function(e){
+        if (e && (e.message === 'nofile' || e.name === 'TypeError')) { showForm('Sin conexión y sin copia guardada: abre la app una vez con datos.'); return; }
+        try { localStorage.removeItem(LS_KEY); } catch(_) {}
+        showForm('La guía ha cambiado de contraseña. Escríbela de nuevo.');
+      });
+  } else {
+    showForm();
+  }
+
+  $('form').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var pass = $('pass').value; if (!pass) return;
+    $('go').disabled = true; $('go').textContent = 'Abriendo…'; $('err').textContent = '';
+    var rawKey;
+    payload().then(function(p){ return deriveRaw(pass, p.salt).then(function(raw){ rawKey = raw; return decrypt(raw, p); }); })
+      .then(function(html){
+        if ($('remember').checked) { try { localStorage.setItem(LS_KEY, b64.enc(rawKey)); } catch(e) {} }
+        render(html);
+      })
+      .catch(function(e){
+        $('go').disabled = false; $('go').textContent = 'Entrar';
+        $('err').textContent = (e && e.message === 'nofile') ? 'No se ha podido descargar la guía. Revisa la conexión.' : 'Contraseña incorrecta.';
+      });
+  });
+})();
+</script>
+</body>
+</html>
