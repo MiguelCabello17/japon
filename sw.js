@@ -1,5 +1,5 @@
 /* Service worker de la guía de Japón: todo funciona sin conexión. */
-const VERSION = '3e6d783a21a1';
+const VERSION = '31210d5790c0';
 const APP_CACHE = 'japon-app-' + VERSION;
 const TILE_CACHE = 'japon-tiles-2b4af33ff374';
 const RUNTIME_CACHE = 'japon-runtime';
